@@ -1,0 +1,16 @@
+{
+  "name": "flashsale-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-vendor flash-sale and order fulfillment platform",
+  "main": "db.js",
+  "scripts": {
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}

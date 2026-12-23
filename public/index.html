@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>FlashSale Studio | MongoDB Viva Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink: "#172033",
+              muted: "#778198",
+              brand: "#635bff",
+              mint: "#29b89a",
+              canvas: "#f5f7fb",
+            },
+            boxShadow: {
+              soft: "0 14px 40px rgba(32, 45, 80, .07)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #172033;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      button, input, select { font: inherit; }
+      .tab-panel[hidden] { display: none; }
+      .nav-tab[aria-selected="true"] {
+        color: #5b52f5;
+        background: #efefff;
+        box-shadow: inset 3px 0 #635bff;
+      }
+      .nav-tab[aria-selected="true"] .nav-icon { background: #dedcff; }
+      .fade-in { animation: fadeIn .22s ease-out; }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .scrollbar-thin { scrollbar-width: thin; }
+      .diagram-line { stroke-dasharray: 6 6; animation: dash 16s linear infinite; }
+      @keyframes dash { to { stroke-dashoffset: -120; } }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div class="min-h-screen lg:flex">
+      <aside class="border-b border-slate-200 bg-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-[258px] lg:flex-col lg:border-b-0 lg:border-r">
+        <div class="flex items-center justify-between px-5 py-5 lg:px-6 lg:pb-8">
+          <a href="#" class="flex items-center gap-3" aria-label="FlashSale Studio home">
+            <span class="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-brand to-indigo-400 text-white shadow-lg shadow-indigo-200">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" aria-hidden="true"><path d="M13.2 2.8 5.7 13h5.1l-.5 8.2L18.3 11h-5.2l.1-8.2Z" fill="currentColor"/></svg>
+            </span>
+            <span>
+              <span class="block text-[15px] font-extrabold tracking-tight text-ink">flashsale<span class="text-brand">.studio</span></span>
+              <span class="block text-[10px] font-semibold uppercase tracking-[.18em] text-slate-400">MongoDB viva lab</span>
+            </span>
+          </a>
+          <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700 lg:hidden">Local</span>
+        </div>
+
+        <div class="hidden px-5 pb-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 lg:block">Workspace</div>
+        <nav class="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1 lg:overflow-visible lg:px-3" aria-label="Dashboard sections">
+          <button class="nav-tab flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-500 transition hover:bg-slate-50 lg:w-full" data-tab="store" aria-selected="true">
+            <span class="nav-icon grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-base">🛍️</span><span>Storefront & concurrency</span>
+          </button>
+          <button class="nav-tab flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-500 transition hover:bg-slate-50 lg:w-full" data-tab="analytics" aria-selected="false">
+            <span class="nav-icon grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-base">📊</span><span>Analytics & materialized views</span>
+          </button>
+          <button class="nav-tab flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-500 transition hover:bg-slate-50 lg:w-full" data-tab="security" aria-selected="false">
+            <span class="nav-icon grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-base">🔐</span><span>RBAC security views</span>
+          </button>
+          <button class="nav-tab flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-500 transition hover:bg-slate-50 lg:w-full" data-tab="sharding" aria-selected="false">
+            <span class="nav-icon grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-base">🌐</span><span>Sharding reference</span>
+          </button>
+        </nav>
+
+        <div class="mt-auto hidden p-4 lg:block">
+          <div class="rounded-2xl bg-slate-50 p-4">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Demo environment</div>
+            <p class="mt-2 text-xs leading-5 text-slate-500">A visual companion for your database systems viva. Run the API and MongoDB locally.</p>
+            <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-[10px] font-semibold text-slate-400"><span>API</span><span id="api-indicator">Checking…</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="min-w-0 flex-1 lg:ml-[258px]">
+        <header class="sticky top-0 z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+          <div class="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Advanced database systems / project demo</p>
+              <h1 id="page-title" class="mt-0.5 truncate text-lg font-extrabold tracking-tight text-ink sm:text-xl">Flash-Sale Storefront</h1>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+              <span class="hidden rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 sm:inline-flex sm:items-center sm:gap-2"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Local MongoDB</span>
+              <span class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 text-xs font-extrabold text-brand">DB</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="mx-auto max-w-[1500px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10">
+          <section id="tab-store" class="tab-panel fade-in" role="tabpanel">
+            <div class="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#252b69] via-[#3f43a4] to-[#766dff] p-6 text-white shadow-soft sm:p-8 lg:p-9">
+              <div class="pointer-events-none absolute -right-10 -top-20 h-72 w-72 rounded-full border-[38px] border-white/5"></div>
+              <div class="pointer-events-none absolute right-40 top-28 h-32 w-32 rounded-full bg-cyan-300/10 blur-2xl"></div>
+              <div class="relative grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
+                <div class="max-w-2xl">
+                  <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.13em] text-indigo-100"><span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300"></span> Live database playground</div>
+                  <h2 class="max-w-xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">Big deals. <span class="text-cyan-200">Zero overselling.</span></h2>
+                  <p class="mt-3 max-w-xl text-sm leading-6 text-indigo-100 sm:text-base">Explore indexed search, optimistic versions, pessimistic leases and ACID checkout—all in one hands-on storefront.</p>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                  <span class="rounded-full border border-white/15 bg-white/10 px-3 py-2">⚡ Explain plans</span>
+                  <span class="rounded-full border border-white/15 bg-white/10 px-3 py-2">🔒 Concurrency</span>
+                  <span class="rounded-full border border-white/15 bg-white/10 px-3 py-2">↔ ACID transactions</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Winning query stage</span><span class="text-lg">🔎</span></div>
+                <div id="stat-stage" class="mt-2 text-xl font-black text-ink">—</div>
+                <div class="mt-1 text-[11px] text-slate-400">IXSCAN vs. COLLSCAN</div>
+              </div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Execution time</span><span class="text-lg">⏱️</span></div>
+                <div class="mt-2 text-xl font-black text-ink"><span id="stat-time">—</span><span class="ml-1 text-xs font-semibold text-slate-400">ms</span></div>
+                <div class="mt-1 text-[11px] text-slate-400">MongoDB executionStats</div>
+              </div>
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Documents examined</span><span class="text-lg">📄</span></div>
+                <div id="stat-examined" class="mt-2 text-xl font-black text-ink">—</div>
+                <div class="mt-1 text-[11px] text-slate-400">Actual server work</div>
+              </div>
+            </div>
+
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-[.15em] text-brand">The live catalog</p>
+                <h2 class="mt-1 text-2xl font-black tracking-tight text-ink">Flash-sale picks</h2>
+                <p class="mt-1 text-sm text-slate-500">Search and filter the seeded catalog, then try a concurrency operation.</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-semibold text-slate-500"><span class="h-2 w-2 rounded-full bg-emerald-500"></span><span id="product-count">Loading catalog…</span></div>
+            </div>
+
+            <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <form id="search-form" class="grid gap-3 md:grid-cols-[minmax(200px,1.4fr)_minmax(150px,.8fr)_minmax(130px,.55fr)_minmax(130px,.55fr)_auto]">
+                <label class="relative block">
+                  <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">Search products</span>
+                  <span class="pointer-events-none absolute bottom-3 left-3 text-slate-400">⌕</span>
+                  <input id="search-input" type="search" placeholder="Try “Flash Sale” or “headphones”" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand focus:bg-white focus:ring-4 focus:ring-indigo-100" />
+                </label>
+                <label>
+                  <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">Category</span>
+                  <select id="category-input" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-indigo-100">
+                    <option value="">All categories</option><option>Electronics</option><option>Fashion</option><option>Home</option><option>Gaming</option><option>Audio</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">Min price</span>
+                  <span class="relative block"><span class="absolute left-3 top-3 text-sm text-slate-400">$</span><input id="min-price" type="number" min="0" step="0.01" placeholder="0.00" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-7 pr-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-indigo-100" /></span>
+                </label>
+                <label>
+                  <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-400">Max price</span>
+                  <span class="relative block"><span class="absolute left-3 top-3 text-sm text-slate-400">$</span><input id="max-price" type="number" min="0" step="0.01" placeholder="Any" class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-7 pr-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-indigo-100" /></span>
+                </label>
+                <button class="h-11 self-end rounded-xl bg-brand px-5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-200" type="submit">Search</button>
+              </form>
+            </div>
+
+            <div class="mt-4 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-start gap-3">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-lg shadow-sm">👤</span>
+                <div><label for="user-id" class="block text-xs font-bold text-indigo-950">Demo customer ObjectId</label><p class="mt-0.5 text-[11px] leading-4 text-indigo-700/70">Load the security-view samples below and use a seeded customer for lock & checkout demos.</p></div>
+              </div>
+              <input id="user-id" type="text" autocomplete="off" placeholder="24-character customer ID" class="h-10 w-full rounded-xl border border-indigo-200 bg-white px-3 font-mono text-xs outline-none focus:border-brand focus:ring-4 focus:ring-indigo-100 sm:max-w-[330px]" />
+            </div>
+
+            <div id="products-grid" class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+            <div id="empty-state" class="mt-5 hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+              <div class="text-3xl">🛒</div><h3 class="mt-3 font-bold text-ink">No matching products</h3><p class="mt-1 text-sm text-slate-500">Try another search or clear a filter.</p>
+            </div>
+            <div class="mt-5 flex items-center justify-between">
+              <span id="page-label" class="text-xs font-semibold text-slate-400">Page 1</span>
+              <div class="flex gap-2"><button id="prev-page" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-40">← Previous</button><button id="next-page" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 disabled:cursor-not-allowed disabled:opacity-40">Next →</button></div>
+            </div>
+          </section>
+
+          <section id="tab-analytics" class="tab-panel" role="tabpanel" hidden>
+            <div class="mb-7">
+              <p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Labs 03 · 06 · 13</p>
+              <h2 class="mt-1 text-3xl font-black tracking-tight text-ink">Analytics that tell a story</h2>
+              <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Join orders to vendors and products, calculate sales tiers, then materialize a monthly summary with <code class="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-xs text-brand">$merge</code>.</p>
+            </div>
+
+            <div class="grid gap-5 xl:grid-cols-2">
+              <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div><div class="flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-lg">🏆</span><h3 class="font-extrabold text-ink">Vendor tier revenue</h3></div><p class="mt-2 text-xs leading-5 text-slate-500">Completed orders → unwind → lookups → vendor/category totals.</p></div>
+                  <button id="load-revenue" class="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Run aggregation ↗</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full min-w-[640px] text-left text-xs">
+                    <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400"><tr><th class="px-4 py-3 font-bold">Vendor / category</th><th class="px-4 py-3 text-right font-bold">Revenue</th><th class="px-4 py-3 text-right font-bold">Units</th><th class="px-4 py-3 text-right font-bold">Avg order</th><th class="px-4 py-3 text-right font-bold">Tier</th></tr></thead>
+                    <tbody id="revenue-body"><tr><td colspan="5" class="px-4 py-10 text-center text-slate-400">Run the aggregation to see vendor performance.</td></tr></tbody>
+                  </table>
+                </div>
+              </article>
+
+              <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div><div class="flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-xl bg-violet-50 text-lg">🧊</span><h3 class="font-extrabold text-ink">Monthly sales cache</h3></div><p class="mt-2 text-xs leading-5 text-slate-500">Refreshes <code class="font-mono text-brand">monthly_sales_summary</code> on demand using <code class="font-mono text-brand">$merge</code>.</p></div>
+                  <button id="materialize" class="shrink-0 rounded-xl bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-600">Build materialized view ↗</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full min-w-[650px] text-left text-xs">
+                    <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400"><tr><th class="px-4 py-3 font-bold">Month</th><th class="px-4 py-3 font-bold">Vendor / category</th><th class="px-4 py-3 text-right font-bold">Revenue</th><th class="px-4 py-3 text-right font-bold">Units</th><th class="px-4 py-3 text-right font-bold">Avg order</th></tr></thead>
+                    <tbody id="summary-body"><tr><td colspan="5" class="px-4 py-10 text-center text-slate-400">No cached summary loaded yet.</td></tr></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="tab-security" class="tab-panel" role="tabpanel" hidden>
+            <div class="mb-7">
+              <p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Lab 13 · Standard views</p>
+              <h2 class="mt-1 text-3xl font-black tracking-tight text-ink">Sensitive fields, safely out of sight</h2>
+              <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Create read-only MongoDB views and compare a local demo sample from <code class="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-xs text-brand">users</code> with the masked <code class="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-xs text-brand">support_users_view</code>.</p>
+            </div>
+
+            <div class="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex gap-3"><span class="text-xl">🧪</span><p class="text-xs leading-5 text-amber-900"><strong>Local demo only.</strong> Raw sample data is available only when <code>NODE_ENV</code> is not production. MongoDB view permissions still need to be granted to application roles separately.</p></div>
+              <button id="setup-views" class="shrink-0 rounded-xl bg-amber-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-800">Create views & compare ↗</button>
+            </div>
+
+            <div class="grid gap-5 xl:grid-cols-2">
+              <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h3 class="font-extrabold text-ink">Raw user document</h3><p class="mt-1 text-xs text-slate-400">Source collection · sensitive fields present</p></div><span class="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600">RESTRICTED</span></div>
+                <pre id="raw-user-json" class="scrollbar-thin min-h-[230px] overflow-auto bg-slate-950 p-5 font-mono text-xs leading-6 text-emerald-300"><span class="text-slate-500">// Click “Create views & compare” to load a seeded sample.</span></pre>
+              </article>
+              <article class="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h3 class="font-extrabold text-ink">support_users_view</h3><p class="mt-1 text-xs text-slate-400">Read-only view · sensitive fields removed</p></div><span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">MASKED</span></div>
+                <pre id="masked-user-json" class="scrollbar-thin min-h-[230px] overflow-auto bg-slate-950 p-5 font-mono text-xs leading-6 text-cyan-200"><span class="text-slate-500">// Masked sample will appear here.</span></pre>
+              </article>
+            </div>
+            <div class="mt-5 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div><h3 class="text-sm font-extrabold text-ink">Use a seeded customer for the storefront</h3><p id="sample-user-label" class="mt-1 text-xs text-slate-500">Load the view samples to select a customer ObjectId.</p></div>
+              <button id="use-sample-user" disabled class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-brand transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40">Use sample customer</button>
+            </div>
+            <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div class="flex items-center gap-2"><span class="grid h-8 w-8 place-items-center rounded-lg bg-slate-100">📦</span><div><h3 class="text-sm font-extrabold text-ink">Vendor order view sample</h3><p class="text-xs text-slate-400">Customer <code>userId</code> is omitted; only order and item summaries remain.</p></div></div>
+              <pre id="vendor-view-json" class="scrollbar-thin mt-4 max-h-72 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-xs leading-6 text-cyan-200"><span class="text-slate-500">// Vendor order view sample will appear here.</span></pre>
+            </div>
+          </section>
+
+          <section id="tab-sharding" class="tab-panel" role="tabpanel" hidden>
+            <div class="mb-7">
+              <p class="text-xs font-bold uppercase tracking-[.15em] text-brand">Lab 12 · Horizontal scaling</p>
+              <h2 class="mt-1 text-3xl font-black tracking-tight text-ink">Scale out, not just up</h2>
+              <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A sharded cluster routes operations through <code class="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-xs text-brand">mongos</code> and distributes data across shard replica sets.</p>
+            </div>
+
+            <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
+              <div class="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-extrabold text-ink">FlashSale sharded architecture</h3><p class="mt-1 text-xs text-slate-400">Query router · config metadata · two sharded collections</p></div><span class="rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">Horizontal scale</span></div>
+              <div class="overflow-x-auto">
+                <svg viewBox="0 0 1000 480" role="img" aria-labelledby="shard-diagram-title shard-diagram-desc" class="mx-auto min-w-[720px] max-w-[1050px]">
+                  <title id="shard-diagram-title">MongoDB sharded cluster diagram</title>
+                  <desc id="shard-diagram-desc">Application requests route through mongos. Config servers hold metadata. Orders are hashed by userId and products use a category and id range key across shard replica sets.</desc>
+                  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#9aa5bb"/></marker><linearGradient id="boxgrad" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f8f8ff"/><stop offset="1" stop-color="#eeedff"/></linearGradient></defs>
+                  <rect x="375" y="15" width="250" height="62" rx="18" fill="#172033"/><text x="500" y="42" text-anchor="middle" fill="white" font-size="15" font-weight="700">FlashSale application</text><text x="500" y="61" text-anchor="middle" fill="#c6cbe0" font-size="11">REST API · Node.js</text>
+                  <path d="M500 78 V112" stroke="#9aa5bb" stroke-width="2" marker-end="url(#arrow)"/>
+                  <rect x="390" y="120" width="220" height="67" rx="18" fill="#635bff"/><text x="500" y="149" text-anchor="middle" fill="white" font-size="16" font-weight="800">mongos router</text><text x="500" y="169" text-anchor="middle" fill="#e1dfff" font-size="11">Query routing · shard key targeting</text>
+                  <path class="diagram-line" d="M420 188 C360 225 230 215 170 260" stroke="#7d83ff" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+                  <path class="diagram-line" d="M500 188 V258" stroke="#29b89a" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+                  <path class="diagram-line" d="M580 188 C640 225 770 215 830 260" stroke="#7d83ff" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+                  <rect x="65" y="270" width="240" height="155" rx="18" fill="url(#boxgrad)" stroke="#d9d7ff" stroke-width="1.5"/>
+                  <text x="185" y="300" text-anchor="middle" fill="#4540be" font-size="14" font-weight="800">Shard A · replica set</text>
+                  <rect x="91" y="319" width="188" height="38" rx="10" fill="white" stroke="#e5e7eb"/><text x="185" y="343" text-anchor="middle" fill="#172033" font-size="12" font-weight="700">orders · userId (hashed)</text>
+                  <rect x="91" y="368" width="188" height="38" rx="10" fill="white" stroke="#e5e7eb"/><text x="185" y="392" text-anchor="middle" fill="#172033" font-size="12" font-weight="700">products · category ranges</text>
+                  <rect x="380" y="270" width="240" height="155" rx="18" fill="#effbf8" stroke="#c5eee4" stroke-width="1.5"/>
+                  <text x="500" y="300" text-anchor="middle" fill="#16866e" font-size="14" font-weight="800">Config server replica set</text>
+                  <text x="500" y="338" text-anchor="middle" fill="#536176" font-size="12">Cluster metadata</text><text x="500" y="359" text-anchor="middle" fill="#536176" font-size="12">Chunk and shard map</text><text x="500" y="390" text-anchor="middle" fill="#91a0b3" font-size="10">Config servers are not data shards</text>
+                  <rect x="695" y="270" width="240" height="155" rx="18" fill="url(#boxgrad)" stroke="#d9d7ff" stroke-width="1.5"/>
+                  <text x="815" y="300" text-anchor="middle" fill="#4540be" font-size="14" font-weight="800">Shard B · replica set</text>
+                  <rect x="721" y="319" width="188" height="38" rx="10" fill="white" stroke="#e5e7eb"/><text x="815" y="343" text-anchor="middle" fill="#172033" font-size="12" font-weight="700">orders · userId (hashed)</text>
+                  <rect x="721" y="368" width="188" height="38" rx="10" fill="white" stroke="#e5e7eb"/><text x="815" y="392" text-anchor="middle" fill="#172033" font-size="12" font-weight="700">products · category ranges</text>
+                  <text x="185" y="455" text-anchor="middle" fill="#788399" font-size="11">Even write distribution</text><text x="815" y="455" text-anchor="middle" fill="#788399" font-size="11">Targeted category queries</text>
+                </svg>
+              </div>
+            </article>
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+              <div class="rounded-2xl border border-indigo-100 bg-indigo-50 p-5"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-white text-lg">🧾</span><div><p class="text-sm font-extrabold text-ink">Orders · hashed key</p><p class="font-mono text-xs text-brand">{ userId: "hashed" }</p></div></div><p class="mt-3 text-xs leading-5 text-slate-600">Hashed user IDs spread order writes across shards and support user-specific routing.</p></div>
+              <div class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-white text-lg">📦</span><div><p class="text-sm font-extrabold text-ink">Products · ranged compound key</p><p class="font-mono text-xs text-emerald-700">{ category: 1, _id: 1 }</p></div></div><p class="mt-3 text-xs leading-5 text-slate-600">Category-first ranges help category-filtered catalog requests target relevant chunks.</p></div>
+            </div>
+
+            <article class="mt-5 overflow-hidden rounded-2xl border border-slate-800 bg-[#111827] shadow-soft">
+              <div class="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><h3 class="text-sm font-extrabold text-white">sharding-setup.js</h3><p class="mt-1 text-xs text-slate-400">Run with mongosh connected to a mongos router</p></div><button id="copy-sharding" class="rounded-lg border border-white/15 px-3 py-2 text-[11px] font-bold text-slate-200 transition hover:bg-white/10">Copy commands</button></div>
+              <pre id="sharding-code" class="scrollbar-thin overflow-x-auto p-5 font-mono text-xs leading-6 text-emerald-200"><code>// Run this script in mongosh connected to a mongos router.
+const databaseName = "flashsale_db";
+
+sh.enableSharding(databaseName);
+db = db.getSiblingDB(databaseName);
+
+// Hash user IDs to distribute order writes evenly across shards.
+db.orders.createIndex({ userId: "hashed" });
+sh.shardCollection("flashsale_db.orders", { userId: "hashed" });
+
+// Keep category queries targeted while distributing products by category and ID.
+db.products.createIndex({ category: 1, _id: 1 });
+sh.shardCollection("flashsale_db.products", { category: 1, _id: 1 });
+
+sh.status();
+db.orders.getShardDistribution();</code></pre>
+            </article>
+          </section>
+
+          <footer class="mt-10 border-t border-slate-200 py-5 text-center text-[11px] text-slate-400">FlashSale Studio · Database Systems Project · Built for live demonstrations</footer>
+        </div>
+      </main>
+    </div>
+
+    <div id="toast-stack" class="pointer-events-none fixed right-4 top-4 z-50 flex w-[min(390px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite"></div>
+
+    <script>
+      const state = {
+        products: [],
+        page: 1,
+        limit: 12,
+        hasMore: false,
+        lastRawUser: null,
+        revenueRows: [],
+      };
+      const pageTitles = {
+        store: "Flash-Sale Storefront",
+        analytics: "Analytics & Materialized Views",
+        security: "RBAC Security Views",
+        sharding: "Sharding & Architecture",
+      };
+      const $ = (selector) => document.querySelector(selector);
+
+      class ApiError extends Error {
+        constructor(status, message) {
+          super(message);
+          this.status = status;
+        }
+      }
+
+      function escapeText(value) {
+        return value === null || value === undefined ? "—" : String(value);
+      }
+
+      function money(value) {
+        const number = Number(value);
+        return Number.isFinite(number)
+          ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(number)
+          : "$0.00";
+      }
+
+      function numberFormat(value) {
+        return new Intl.NumberFormat("en-US").format(Number(value) || 0);
+      }
+
+      async function api(url, options = {}) {
+        const response = await fetch(url, {
+          ...options,
+          headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...(options.headers || {}),
+          },
+        });
+        let payload;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = { message: response.statusText || "The server returned an unreadable response." };
+        }
+        if (!response.ok) {
+          throw new ApiError(response.status, payload.message || `Request failed (${response.status}).`);
+        }
+        return payload;
+      }
+
+      function showToast(message, kind = "info", duration = 5000) {
+        const colors = {
+          success: "border-emerald-200 bg-emerald-50 text-emerald-950",
+          error: "border-rose-200 bg-rose-50 text-rose-950",
+          warning: "border-amber-200 bg-amber-50 text-amber-950",
+          info: "border-indigo-200 bg-white text-slate-800",
+        };
+        const icons = { success: "✓", error: "!", warning: "⚠", info: "i" };
+        const toast = document.createElement("div");
+        toast.className = `pointer-events-auto flex items-start gap-3 rounded-2xl border p-4 shadow-xl ${colors[kind] || colors.info}`;
+        const icon = document.createElement("span");
+        icon.className = "grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/80 text-xs font-black";
+        icon.textContent = icons[kind] || icons.info;
+        const text = document.createElement("p");
+        text.className = "min-w-0 flex-1 text-xs font-semibold leading-5";
+        text.textContent = message;
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "ml-1 text-lg leading-4 opacity-50 hover:opacity-100";
+        close.setAttribute("aria-label", "Dismiss notification");
+        close.textContent = "×";
+        close.addEventListener("click", () => toast.remove());
+        toast.append(icon, text, close);
+        $("#toast-stack").prepend(toast);
+        window.setTimeout(() => toast.remove(), duration);
+      }
+
+      function showApiError(error) {
+        if (error instanceof ApiError) {
+          if (error.status === 409) {
+            showToast(`409 Conflict — ${error.message}`, "warning", 7000);
+            return;
+          }
+          if (error.status === 423) {
+            showToast(`423 Locked — ${error.message}`, "warning", 7000);
+            return;
+          }
+          if (error.message.toLowerCase().includes("rolled back")) {
+            showToast(`Transaction Aborted — ${error.message}`, "error", 7000);
+            return;
+          }
+          showToast(`${error.status} — ${error.message}`, "error", 7000);
+          return;
+        }
+        showToast(error.message || "An unexpected error occurred.", "error", 7000);
+      }
+
+      function getUserId() {
+        const userId = $("#user-id").value.trim();
+        if (!userId) {
+          showToast("Load a seeded customer from the Security Views tab, or paste a customer ObjectId.", "warning");
+          return null;
+        }
+        return userId;
+      }
+
+      function setUserId(value) {
+        $("#user-id").value = value || "";
+        if (value) localStorage.setItem("flashsale-demo-user", value);
+        else localStorage.removeItem("flashsale-demo-user");
+      }
+
+      function buildCatalogUrl() {
+        const params = new URLSearchParams({ page: String(state.page), limit: String(state.limit) });
+        const search = $("#search-input").value.trim();
+        const category = $("#category-input").value;
+        const minPrice = $("#min-price").value;
+        const maxPrice = $("#max-price").value;
+        if (search) params.set("search", search);
+        if (category) params.set("category", category);
+        if (minPrice) params.set("minPrice", minPrice);
+        if (maxPrice) params.set("maxPrice", maxPrice);
+        return `/api/products?${params.toString()}`;
+      }
+
+      function setCatalogLoading(isLoading) {
+        $("#product-count").textContent = isLoading ? "Refreshing catalog…" : `${state.products.length} products on this page`;
+        $("#products-grid").classList.toggle("opacity-50", isLoading);
+      }
+
+      async function loadCatalog({ announce = false } = {}) {
+        setCatalogLoading(true);
+        try {
+          const result = await api(buildCatalogUrl());
+          state.products = result.products || [];
+          $("#api-indicator").textContent = "Connected";
+          $("#api-indicator").className = "font-bold text-emerald-600";
+          state.hasMore = state.products.length === state.limit;
+          $("#stat-stage").textContent = result.winningStage || "UNKNOWN";
+          $("#stat-stage").className = `mt-2 text-xl font-black ${result.winningStage === "IXSCAN" ? "text-emerald-600" : result.winningStage === "COLLSCAN" ? "text-amber-600" : "text-ink"}`;
+          $("#stat-time").textContent = result.executionTimeMillis ?? "—";
+          $("#stat-examined").textContent = result.totalDocsExamined === null ? "—" : numberFormat(result.totalDocsExamined);
+          $("#product-count").textContent = `${state.products.length} products on this page`;
+          $("#page-label").textContent = `Page ${state.page}`;
+          $("#prev-page").disabled = state.page <= 1;
+          $("#next-page").disabled = !state.hasMore;
+          renderProducts();
+          if (announce) showToast("Catalog refreshed with live executionStats.", "success", 2800);
+        } catch (error) {
+          $("#api-indicator").textContent = "Offline";
+          $("#api-indicator").className = "font-bold text-rose-500";
+          showApiError(error);
+          $("#product-count").textContent = "Catalog unavailable";
+        } finally {
+          $("#products-grid").classList.remove("opacity-50");
+        }
+      }
+
+      function node(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = escapeText(text);
+        return element;
+      }
+
+      function actionButton(label, className, handler, disabled = false) {
+        const button = node("button", className, label);
+        button.type = "button";
+        button.disabled = disabled;
+        button.addEventListener("click", handler);
+        return button;
+      }
+
+      function renderProducts() {
+        const grid = $("#products-grid");
+        grid.replaceChildren();
+        $("#empty-state").classList.toggle("hidden", state.products.length > 0);
+        for (const product of state.products) {
+          grid.append(createProductCard(product));
+        }
+      }
+
+      function createProductCard(product) {
+        const card = node("article", "group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-soft");
+        const header = node("div", "flex items-start justify-between p-4 pb-2");
+        const categoryWrap = node("div", "flex items-center gap-2");
+        const categoryEmoji = { Electronics: "📱", Fashion: "👟", Home: "🏠", Gaming: "🎮", Audio: "🎧" }[product.category] || "✨";
+        categoryWrap.append(node("span", "grid h-9 w-9 place-items-center rounded-xl bg-slate-50 text-lg", categoryEmoji));
+        const categoryLabel = node("div");
+        categoryLabel.append(node("span", "block text-[10px] font-bold uppercase tracking-[.13em] text-slate-400", product.category));
+        categoryLabel.append(node("span", "mt-0.5 block max-w-[200px] truncate text-sm font-extrabold text-ink", product.title));
+        categoryWrap.append(categoryLabel);
+        const isLocked = product.locked === true;
+        const isMine = isLocked && product.lockOwner === $("#user-id").value.trim();
+        const lockBadge = node("span", `shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${isLocked ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700"}`, isMine ? "YOURS" : isLocked ? "LOCKED" : "AVAILABLE");
+        header.append(categoryWrap, lockBadge);
+        card.append(header);
+
+        const summary = node("div", "px-4 pb-4");
+        const priceLine = node("div", "flex items-end justify-between");
+        priceLine.append(node("div", "text-2xl font-black tracking-tight text-ink", money(product.price)));
+        const stockState = Number(product.stock) <= 3 ? "text-rose-600" : "text-slate-500";
+        priceLine.append(node("div", `text-xs font-bold ${stockState}`, `${numberFormat(product.stock)} in stock`));
+        summary.append(priceLine);
+
+        const meta = node("div", "mt-3 grid grid-cols-2 gap-2");
+        const version = node("div", "rounded-lg bg-slate-50 px-3 py-2");
+        version.append(node("span", "block text-[9px] font-bold uppercase tracking-wider text-slate-400", "Version"));
+        version.append(node("span", "mt-0.5 block font-mono text-xs font-bold text-slate-700", `v${product.version}`));
+        const sale = node("div", "rounded-lg bg-slate-50 px-3 py-2");
+        sale.append(node("span", "block text-[9px] font-bold uppercase tracking-wider text-slate-400", "Concurrency"));
+        sale.append(node("span", "mt-0.5 block text-xs font-bold text-slate-700", isLocked ? "Pessimistic lease" : "Optimistic ready"));
+        meta.append(version, sale);
+        summary.append(meta);
+
+        const revenueInfo = node("div", "mt-2 flex items-center justify-between rounded-lg border border-dashed border-slate-200 px-3 py-2");
+        revenueInfo.append(node("span", "text-[10px] font-semibold text-slate-400", "Vendor revenue"));
+        const revenueKey = `${product.vendorId || ""}:${product.category || ""}`;
+        const revenueRow = state.revenueRows.find((row) => row.vendorId === product.vendorId && row.category === product.category);
+        revenueInfo.append(node("span", "text-[11px] font-extrabold text-slate-600", revenueRow ? money(revenueRow.totalRevenue) : "Load after purchase"));
+        summary.append(revenueInfo);
+        card.append(summary);
+
+        const productId = product._id;
+        const actions = node("div", "mt-auto grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 p-3");
+        const lockLabel = isMine ? "Unlock my lock" : "Lock 60s (Pessimistic)";
+        actions.append(actionButton(lockLabel, "min-h-9 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold leading-4 text-slate-700 transition hover:border-indigo-200 hover:text-brand disabled:opacity-50", () => toggleLock(product), false));
+        actions.append(actionButton("Update v+1 (Optimistic)", "min-h-9 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold leading-4 text-slate-700 transition hover:border-indigo-200 hover:text-brand disabled:opacity-50", () => optimisticUpdate(product), false));
+        actions.append(actionButton("Buy Now (ACID Tx)", "min-h-9 rounded-lg bg-brand px-2 py-2 text-[10px] font-bold leading-4 text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300", () => checkout(product, false), Number(product.stock) < 1));
+        actions.append(actionButton("Test Tx Rollback", "min-h-9 rounded-lg border border-rose-200 bg-rose-50 px-2 py-2 text-[10px] font-bold leading-4 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50", () => checkout(product, true), Number(product.stock) < 1));
+        card.append(actions);
+        card.dataset.productId = productId;
+        return card;
+      }
+
+      async function toggleLock(product) {
+        const userId = getUserId();
+        if (!userId) return;
+        const isMine = product.locked === true && product.lockOwner === userId;
+        try {
+          if (isMine) {
+            await api(`/api/products/${encodeURIComponent(product._id)}/unlock`, {
+              method: "POST",
+              body: JSON.stringify({ userId }),
+            });
+            product.locked = false;
+            product.lockOwner = null;
+            product.lockTime = null;
+            showToast("Pessimistic lock released.", "success");
+          } else {
+            await api(`/api/products/${encodeURIComponent(product._id)}/lock`, {
+              method: "POST",
+              body: JSON.stringify({ userId }),
+            });
+            product.locked = true;
+            product.lockOwner = userId;
+            showToast("60-second lease acquired. Try the same product in another tab.", "success", 5500);
+          }
+          renderProducts();
+        } catch (error) {
+          showApiError(error);
+        }
+      }
+
+      async function optimisticUpdate(product) {
+        const newPrice = Math.round((Number(product.price) + 1) * 100) / 100;
+        try {
+          const result = await api(`/api/products/${encodeURIComponent(product._id)}/optimistic`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              newPrice,
+              newStock: Number(product.stock),
+              currentVersion: Number(product.version),
+            }),
+          });
+          product.price = newPrice;
+          product.version = result.version;
+          renderProducts();
+          showToast(`Optimistic update saved at version v${result.version}.`, "success");
+        } catch (error) {
+          showApiError(error);
+        }
+      }
+
+      async function loadRevenueRows() {
+        const result = await api("/api/analytics/revenue");
+        state.revenueRows = result.results || [];
+        return state.revenueRows;
+      }
+
+      function findRevenue(vendorId, category) {
+        return state.revenueRows.find((row) => row.vendorId === vendorId && row.category === category);
+      }
+
+      async function checkout(product, simulateFailure) {
+        const userId = getUserId();
+        if (!userId) return;
+        const beforeStock = Number(product.stock);
+        let beforeRevenue;
+        try {
+          if (simulateFailure) {
+            await loadRevenueRows();
+            beforeRevenue = findRevenue(product.vendorId, product.category)?.totalRevenue;
+          }
+          const result = await api("/api/checkout", {
+            method: "POST",
+            body: JSON.stringify({
+              userId,
+              productId: product._id,
+              qty: 1,
+              ...(simulateFailure ? { simulateFailure: true } : {}),
+            }),
+          });
+
+          if (simulateFailure) {
+            showToast("The transaction unexpectedly completed instead of rolling back.", "error", 7000);
+            return;
+          }
+
+          await loadCatalog();
+          await loadRevenueRows();
+          renderProducts();
+          const freshProduct = state.products.find((item) => item._id === product._id);
+          const currentRevenue = findRevenue(product.vendorId, product.category)?.totalRevenue;
+          const stockText = freshProduct ? `Stock is now ${freshProduct.stock}` : "Catalog refreshed";
+          const revenueText = currentRevenue === undefined ? "vendor analytics refreshed" : `vendor/category revenue ${money(currentRevenue)}`;
+          showToast(`Checkout complete. ${stockText}; ${revenueText}. Order ${String(result.order?._id || "").slice(-6)}.`, "success", 6500);
+        } catch (error) {
+          if (!simulateFailure || !(error instanceof ApiError) || !error.message.toLowerCase().includes("rolled back")) {
+            showApiError(error);
+            return;
+          }
+
+          try {
+            await loadCatalog();
+            await loadRevenueRows();
+            renderProducts();
+            const freshProduct = state.products.find((item) => item._id === product._id);
+            const afterRevenue = findRevenue(product.vendorId, product.category)?.totalRevenue;
+            const stockUnchanged = freshProduct ? Number(freshProduct.stock) === beforeStock : false;
+            const revenueUnchanged =
+              beforeRevenue === undefined || afterRevenue === undefined
+                ? null
+                : Number(beforeRevenue) === Number(afterRevenue);
+            const verification = stockUnchanged && revenueUnchanged === true
+              ? `Rollback verified: stock remains ${freshProduct.stock} and vendor revenue is unchanged.`
+              : stockUnchanged && revenueUnchanged === null
+                ? `Transaction aborted; stock remains ${freshProduct.stock}. Vendor revenue could not be verified.`
+                : "Transaction aborted; refreshed values are shown on the card.";
+            showToast(`Transaction Aborted — ${verification}`, stockUnchanged && revenueUnchanged === true ? "success" : "warning", 7500);
+          } catch (refreshError) {
+            showToast(`Transaction Aborted — ${error.message}. Could not verify refreshed values: ${refreshError.message}`, "warning", 8000);
+          }
+        }
+      }
+
+      function tierBadge(tier) {
+        const styles = {
+          Gold: "bg-amber-100 text-amber-800",
+          Silver: "bg-slate-100 text-slate-700",
+          Bronze: "bg-orange-100 text-orange-800",
+        };
+        return node("span", `inline-flex rounded-full px-2.5 py-1 text-[10px] font-extrabold ${styles[tier] || styles.Bronze}`, tier || "Bronze");
+      }
+
+      function addCell(row, value, className = "") {
+        const cell = node("td", `px-4 py-3 ${className}`, value);
+        row.append(cell);
+        return cell;
+      }
+
+      async function runRevenueAggregation() {
+        const button = $("#load-revenue");
+        button.disabled = true;
+        button.textContent = "Running aggregation…";
+        try {
+          const rows = await loadRevenueRows();
+          const body = $("#revenue-body");
+          body.replaceChildren();
+          if (!rows.length) {
+            const row = node("tr");
+            const cell = node("td", "px-4 py-10 text-center text-slate-400", "No completed sales found.");
+            cell.colSpan = 5;
+            row.append(cell);
+            body.append(row);
+          }
+          for (const item of rows) {
+            const row = node("tr", "border-t border-slate-100 hover:bg-slate-50/70");
+            const name = node("td", "px-4 py-3");
+            name.append(node("span", "block font-bold text-slate-800", item.storeName));
+            name.append(node("span", "mt-0.5 block text-[10px] text-slate-400", item.category));
+            row.append(name);
+            addCell(row, money(item.totalRevenue), "text-right font-bold text-ink");
+            addCell(row, numberFormat(item.totalUnitsSold), "text-right text-slate-600");
+            addCell(row, money(item.avgOrderValue), "text-right text-slate-600");
+            const tierCell = node("td", "px-4 py-3 text-right");
+            tierCell.append(tierBadge(item.tier));
+            row.append(tierCell);
+            body.append(row);
+          }
+          showToast(`Revenue analytics loaded: ${rows.length} vendor/category groups.`, "success");
+          renderProducts();
+        } catch (error) {
+          showApiError(error);
+        } finally {
+          button.disabled = false;
+          button.textContent = "Run aggregation ↗";
+        }
+      }
+
+      async function materializeSummary() {
+        const button = $("#materialize");
+        button.disabled = true;
+        button.textContent = "Merging summary…";
+        try {
+          const result = await api("/api/analytics/materialize", { method: "POST" });
+          const body = $("#summary-body");
+          body.replaceChildren();
+          if (!result.summary || !result.summary.length) {
+            const row = node("tr");
+            const cell = node("td", "px-4 py-10 text-center text-slate-400", "No sales summary rows were produced.");
+            cell.colSpan = 5;
+            row.append(cell);
+            body.append(row);
+          }
+          for (const item of result.summary || []) {
+            const row = node("tr", "border-t border-slate-100 hover:bg-slate-50/70");
+            addCell(row, `${item.year}-${String(item.month).padStart(2, "0")}`, "whitespace-nowrap font-mono font-bold text-slate-700");
+            const vendorCell = node("td", "px-4 py-3");
+            vendorCell.append(node("span", "block font-bold text-slate-800", item.storeName));
+            vendorCell.append(node("span", "mt-0.5 block text-[10px] text-slate-400", item.category));
+            row.append(vendorCell);
+            addCell(row, money(item.totalRevenue), "text-right font-bold text-ink");
+            addCell(row, numberFormat(item.totalUnitsSold), "text-right text-slate-600");
+            addCell(row, money(item.avgOrderValue), "text-right text-slate-600");
+            body.append(row);
+          }
+          showToast(`Materialized view refreshed: ${result.count || 0} monthly summary rows.`, "success", 5500);
+        } catch (error) {
+          showApiError(error);
+        } finally {
+          button.disabled = false;
+          button.textContent = "Build materialized view ↗";
+        }
+      }
+
+      async function setupSecurityViews() {
+        const button = $("#setup-views");
+        button.disabled = true;
+        button.textContent = "Creating MongoDB views…";
+        try {
+          const result = await api("/api/views/setup-and-fetch?includeRaw=true");
+          const raw = result.rawUsers && result.rawUsers[0];
+          const masked = result.supportUsersView && (result.supportUsersView.find((user) => raw && user._id === raw._id) || result.supportUsersView[0]);
+          $("#raw-user-json").textContent = JSON.stringify(raw || { message: "Raw demo sample is disabled in production." }, null, 2);
+          $("#masked-user-json").textContent = JSON.stringify(masked || {}, null, 2);
+          $("#vendor-view-json").textContent = JSON.stringify((result.vendorOrdersView || []).slice(0, 3), null, 2);
+
+          const sample = raw || (result.supportUsersView || []).find((user) => user.role === "customer");
+          state.lastRawUser = sample || null;
+          $("#use-sample-user").disabled = !sample;
+          $("#sample-user-label").textContent = sample
+            ? `Selected sample: ${sample.name || "customer"} · ${sample._id}`
+            : "No sample customer was returned.";
+          showToast(
+            raw
+              ? "Views created. Compare raw cardLast4 with the field removed from support_users_view."
+              : "Views created. Raw sample access is disabled in production.",
+            "success",
+            6000,
+          );
+        } catch (error) {
+          showApiError(error);
+        } finally {
+          button.disabled = false;
+          button.textContent = "Create views & compare ↗";
+        }
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll(".nav-tab").forEach((button) => {
+          const active = button.dataset.tab === tabName;
+          button.setAttribute("aria-selected", String(active));
+        });
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          const active = panel.id === `tab-${tabName}`;
+          panel.hidden = !active;
+          panel.classList.toggle("fade-in", active);
+        });
+        $("#page-title").textContent = pageTitles[tabName] || pageTitles.store;
+      }
+
+      $("#search-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.page = 1;
+        loadCatalog();
+      });
+      $("#prev-page").addEventListener("click", () => {
+        if (state.page > 1) {
+          state.page -= 1;
+          loadCatalog();
+        }
+      });
+      $("#next-page").addEventListener("click", () => {
+        if (state.hasMore) {
+          state.page += 1;
+          loadCatalog();
+        }
+      });
+      $("#user-id").addEventListener("change", (event) => setUserId(event.target.value.trim()));
+      $("#load-revenue").addEventListener("click", runRevenueAggregation);
+      $("#materialize").addEventListener("click", materializeSummary);
+      $("#setup-views").addEventListener("click", setupSecurityViews);
+      $("#use-sample-user").addEventListener("click", () => {
+        if (state.lastRawUser) {
+          setUserId(String(state.lastRawUser._id));
+          renderProducts();
+          showToast("Sample customer saved for lock and checkout demos.", "success");
+        }
+      });
+      $("#copy-sharding").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText($("#sharding-code").innerText);
+          showToast("Sharding commands copied to clipboard.", "success", 2500);
+        } catch {
+          showToast("Clipboard access is unavailable in this browser.", "warning");
+        }
+      });
+      document.querySelectorAll(".nav-tab").forEach((button) => {
+        button.addEventListener("click", () => switchTab(button.dataset.tab));
+      });
+
+      const savedUserId = localStorage.getItem("flashsale-demo-user");
+      if (savedUserId) $("#user-id").value = savedUserId;
+      loadCatalog();
+    </script>
+  </body>
+</html>
